@@ -84,28 +84,57 @@ function revealOnScroll() {
 window.addEventListener('scroll', revealOnScroll);
 window.addEventListener('load', revealOnScroll);
 
-// ===== LINE ANIMATION (Inside Section) =====
-function animateLine() {
-    var lineWrapper = document.querySelector('.line-extend-wrapper');
-    if (!lineWrapper) return;
+// ===== VERTICAL TIMELINE ANIMATION (Inside Section) =====
+function animateTimeline() {
+    var timeline = document.querySelector('.timeline');
+    if (!timeline) return;
 
-    var section = document.querySelector('.section_inside');
-    if (!section) return;
+    var lineFill = document.querySelector('.timeline_line-fill');
+    var dot = document.querySelector('.timeline_dot');
+    if (!lineFill || !dot) return;
 
-    var rect = section.getBoundingClientRect();
+    var timelineRect = timeline.getBoundingClientRect();
     var windowHeight = window.innerHeight;
-    var sectionTop = rect.top;
-    var sectionHeight = rect.height;
+    var timelineTop = timelineRect.top;
+    var timelineHeight = timelineRect.height;
 
-    if (sectionTop < windowHeight && sectionTop + sectionHeight > 0) {
-        var scrolled = windowHeight - sectionTop;
-        var progress = Math.min(Math.max(scrolled / (sectionHeight * 0.4), 0), 1);
-        lineWrapper.style.width = (progress * 100) + '%';
+    // Don't animate if timeline isn't on screen
+    if (timelineTop >= windowHeight) {
+        lineFill.style.height = '0%';
+        dot.style.top = '0%';
+        return;
     }
+
+    if (timelineTop + timelineHeight <= 0) {
+        lineFill.style.height = '100%';
+        dot.style.top = '100%';
+        return;
+    }
+
+    // The dot position is based on where the middle of the screen crosses the timeline
+    // When the top of the timeline reaches the center of the viewport, progress = 0
+    // When the bottom of the timeline reaches the center, progress = 1
+    var viewportCenter = windowHeight * 0.45;
+    var scrolled = viewportCenter - timelineTop;
+    var progress = scrolled / timelineHeight;
+    progress = Math.min(Math.max(progress, 0), 1);
+
+    lineFill.style.height = (progress * 100) + '%';
+    dot.style.top = (progress * 100) + '%';
 }
 
-window.addEventListener('scroll', animateLine);
-window.addEventListener('load', animateLine);
+// Use requestAnimationFrame for smoother animation
+var ticking = false;
+window.addEventListener('scroll', function() {
+    if (!ticking) {
+        window.requestAnimationFrame(function() {
+            animateTimeline();
+            ticking = false;
+        });
+        ticking = true;
+    }
+});
+window.addEventListener('load', animateTimeline);
 
 // ===== SMOOTH SCROLL FOR ANCHOR LINKS =====
 document.querySelectorAll('a[href^="#"]').forEach(function(anchor) {
